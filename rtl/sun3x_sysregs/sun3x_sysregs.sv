@@ -40,7 +40,6 @@
 `default_nettype none
 
 module sun3x_sysregs
-    import sun3x_decode_pkg::*;
 #(
     parameter int TIMER_DIV = 10000    // tmr_en pulses per clock interrupt
 ) (
@@ -49,7 +48,7 @@ module sun3x_sysregs
 
     // CPU port
     input  var logic        cs,
-    input  var dev_e        dev,
+    input  var logic [4:0]  dev,
     input  var logic        rd,
     input  var logic        wr,
     input  var logic [3:0]  be,
@@ -100,6 +99,16 @@ module sun3x_sysregs
     output var logic [7:0]  fvr,
     output var logic [7:0]  lpt
 );
+    // device codes (sun3x_decode_pkg)
+    localparam logic [4:0] DEV_ENA    = sun3x_decode_pkg::DEV_ENA;
+    localparam logic [4:0] DEV_BER    = sun3x_decode_pkg::DEV_BER;
+    localparam logic [4:0] DEV_DIAG   = sun3x_decode_pkg::DEV_DIAG;
+    localparam logic [4:0] DEV_MECTL  = sun3x_decode_pkg::DEV_MECTL;
+    localparam logic [4:0] DEV_MEADDR = sun3x_decode_pkg::DEV_MEADDR;
+    localparam logic [4:0] DEV_INTREG = sun3x_decode_pkg::DEV_INTREG;
+    localparam logic [4:0] DEV_FCR    = sun3x_decode_pkg::DEV_FCR;
+    localparam logic [4:0] DEV_FVR    = sun3x_decode_pkg::DEV_FVR;
+    localparam logic [4:0] DEV_LPT    = sun3x_decode_pkg::DEV_LPT;
     // ---- register file ----
     logic [15:0] ena_q;
     logic [7:0]  ber_q, diag_q, int_q, fcr_q, fvr_q, lpt_q;
@@ -115,7 +124,7 @@ module sun3x_sysregs
     wire [15:0] ena_wmask = {{8{be[3]}}, {8{be[2]}}};
 
     // ---- the clock interrupt source ----
-    localparam int TW = $clog2(TIMER_DIV);
+    localparam int TW = TIMER_DIV > 1 ? $clog2(TIMER_DIV) : 1;
     logic [TW-1:0] tcnt;
     always_ff @(posedge clk) begin
         if (rst)

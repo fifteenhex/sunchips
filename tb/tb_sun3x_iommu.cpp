@@ -5,10 +5,10 @@
 // Every expectation is derived from the descriptor layout in NetBSD
 // sys/arch/sun3/sun3x/iommu.h (DVMA page n = descriptor n, 8 KiB pages,
 // 24-bit DVMA space, PA from bits 31..13, DT 01 valid, WP refuses
-// writes), from the 3/80 boot PROM's warm-start test (descriptor 0 read
-// back under the mask 0x01ffe007, PROM 0xfefe0268, and so descriptors
-// survive a reset) and from doc/sun3x.md. None was obtained by running
-// the core.
+// writes), from the 3/80 boot PROM's reset code (a TC value stored in
+// descriptor 0 is read back under the mask 0x01ffe007, PROM 0xfefe0268)
+// and from doc/sun3x.md (reset leaves the table alone: it is memory).
+// None was obtained by running the core.
 //
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "Vsun3x_iommu.h"

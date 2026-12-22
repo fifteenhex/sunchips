@@ -45,16 +45,37 @@
 `default_nettype none
 
 module sun3x_decode
-    import sun3x_decode_pkg::*;
 (
     input  var logic [31:2] addr,   // byte address bits 31..2
     input  var logic [2:0]  fc,
     input  var logic        boot,
-    output var dev_e        dev,
+    output var logic [4:0]  dev,
     output var logic [1:0]  port,   // 0: 8-bit, 1: 16-bit, 2: 32-bit
     output var logic        miss,
     output var logic        cpusp
 );
+    // device codes (sun3x_decode_pkg)
+    localparam logic [4:0] DEV_NONE   = sun3x_decode_pkg::DEV_NONE;
+    localparam logic [4:0] DEV_RAM    = sun3x_decode_pkg::DEV_RAM;
+    localparam logic [4:0] DEV_P4     = sun3x_decode_pkg::DEV_P4;
+    localparam logic [4:0] DEV_IOMMU  = sun3x_decode_pkg::DEV_IOMMU;
+    localparam logic [4:0] DEV_ENA    = sun3x_decode_pkg::DEV_ENA;
+    localparam logic [4:0] DEV_BER    = sun3x_decode_pkg::DEV_BER;
+    localparam logic [4:0] DEV_DIAG   = sun3x_decode_pkg::DEV_DIAG;
+    localparam logic [4:0] DEV_MECTL  = sun3x_decode_pkg::DEV_MECTL;
+    localparam logic [4:0] DEV_MEADDR = sun3x_decode_pkg::DEV_MEADDR;
+    localparam logic [4:0] DEV_INTREG = sun3x_decode_pkg::DEV_INTREG;
+    localparam logic [4:0] DEV_ZS_KBD = sun3x_decode_pkg::DEV_ZS_KBD;
+    localparam logic [4:0] DEV_ZS_TTY = sun3x_decode_pkg::DEV_ZS_TTY;
+    localparam logic [4:0] DEV_PROM   = sun3x_decode_pkg::DEV_PROM;
+    localparam logic [4:0] DEV_NVRAM  = sun3x_decode_pkg::DEV_NVRAM;
+    localparam logic [4:0] DEV_LE     = sun3x_decode_pkg::DEV_LE;
+    localparam logic [4:0] DEV_ESP    = sun3x_decode_pkg::DEV_ESP;
+    localparam logic [4:0] DEV_ESPDMA = sun3x_decode_pkg::DEV_ESPDMA;
+    localparam logic [4:0] DEV_FDC    = sun3x_decode_pkg::DEV_FDC;
+    localparam logic [4:0] DEV_FCR    = sun3x_decode_pkg::DEV_FCR;
+    localparam logic [4:0] DEV_FVR    = sun3x_decode_pkg::DEV_FVR;
+    localparam logic [4:0] DEV_LPT    = sun3x_decode_pkg::DEV_LPT;
     always_comb begin
         dev = DEV_NONE;
         if (fc == 3'd7)

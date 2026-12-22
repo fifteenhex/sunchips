@@ -14,15 +14,15 @@
 //   DT 01 valid, 00 invalid, 1x an invalid code. WP refuses device
 //   writes. CI and BX are hints to system caches the 3/80 does not have.
 //
-// IMPLEMENTED BITS. The 3/80 boot PROM keeps a warm-start sentinel in
-// descriptor 0 and compares what it reads back under the mask 0x01ffe007
-// (PROM 0xfefe0268: `andil #0x01ffe007`), i.e. page address bits 24..13
-// plus WP and DT. That mask is the parameter PDE_MASK; bits outside it
-// are not stored and read as 0 (what they read as on a real board is
-// unverified). NetBSD writes all of 31..13, Linux masks with 0x03ffe000.
+// IMPLEMENTED BITS. The 3/80 boot PROM's reset code stores the MMU's TC
+// in descriptor 0 and compares what it reads back under the mask
+// 0x01ffe007 (PROM 0xfefe0268: `andil #0x01ffe007`), i.e. page address
+// bits 24..13 plus WP and DT. That mask is the parameter PDE_MASK; bits
+// outside it are not stored and read as 0 (what they read as on a real
+// board is unverified). NetBSD writes all of 31..13, Linux masks with
+// 0x03ffe000.
 //
-// The table is NOT cleared by reset: the same PROM sentinel only works if
-// the descriptors survive a reset.
+// Reset does not clear the table: it is memory (unverified).
 //
 // THE CPU PORT is a 32-bit port (byte lanes be[3] = D31..24 = the byte
 // at offset 0, big-endian), one access per clock with `cs` and `rd`/`wr`;
