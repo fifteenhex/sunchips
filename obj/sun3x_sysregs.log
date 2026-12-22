@@ -1,0 +1,136 @@
+reset state
+  ok   enable register cleared (NetBSD enable.h)
+  ok   boot state after reset (ENA_NOTBOOT = 0)
+  ok   all LEDs lit after reset (Sun-3 4.11)
+  ok   interrupt register cleared
+  ok   no interrupt pending
+  ok   parity checking off
+enable register (16-bit port, D31..16)
+  ok   bits 12 and 7 read 0, the rest store
+  ok   ena output
+  ok   bit 15 set leaves boot state
+  ok   lane D23..16 alone writes bits 7..0
+  ok   lane D31..24 alone writes bits 15..8
+  ok   bit 15 clear: boot state again
+  ok   bit 8 is writable (the PROM sets it at 0xfefe9d94)
+  ok   FPP and DVMA bits
+  ok   bit 14 alone is still boot state
+  ok   bit 15 alone leaves it
+bus error register (Sun-3 4.10: the most recent cause)
+  ok   clear after reset
+  ok   a timeout loads 0x20
+  ok   reading does not clear it
+  ok   the next cause replaces it, not ORed
+  ok   the PROM writes 0 to it (0xfefeb276)
+diagnostic register (Sun-3 4.11, 0 = lit)
+  ok   the PROM's 0xfd (0xfefe0292) reaches the LEDs
+  ok   and reads back (the PROM tests bit 0, 0xfefe9fa2)
+  ok   bit 0 reads back
+interrupt register (Sun-3 5.7)
+  ok   all eight bits read back
+  ok   soft level 1 without the master enable: nothing
+  ok   soft level 1 with the master enable
+  ok   soft level 2
+  ok   soft level 3
+  ok   levels 1, 2, 3 together: 3
+  ok   soft requests stay until cleared, and clear
+device interrupt levels (Sun-3 8.1, NetBSD GENERIC3X, SunOS)
+  ok   printer at level 1 (SunOS pp0 pri 1)
+  ok   ESP at level 2
+  ok   LANCE at level 3
+  ok   P4 at level 4
+  ok   SCC at level 6
+  ok   FDC at level 6 (NetBSD fdc0 ipl 6)
+  ok   master enable off: no interrupt at all
+  ok   LANCE again once 4 and 6 drop
+  ok   ESP
+  ok   printer
+  ok   none
+the clock interrupt (Sun-3 5.7; NetBSD clock_intr)
+  ok   no tick before TIMER_DIV timer clocks
+  ok   the tick on the TIMER_DIV-th
+  ok   one clock long
+  ok   level 5 disabled: a tick sets nothing
+  ok   enabling level 5 does not replay the missed tick
+  ok   a tick in the clock that enables level 5 sets nothing
+  ok   the next one does
+  ok   level 5 enabled: nothing before the tick
+  ok   the tick requests level 5
+  ok   the request holds
+  ok   pulsing bit 5 low clears it (NetBSD bclr/bset)
+  ok   and the next tick sets it again
+  ok   master enable off hides it
+  ok   master back on: still pending
+  ok   bit 7 enables the clock at level 7
+  ok   level 7 pending, level 5 just enabled: 7
+  ok   bit 7 off clears the level 7 request
+  ok   and level 5 alone
+memory error registers, parity (Sun-3 5.5.1; the 3/80 PROM)
+  ok   no error: the lane nibble reads 0xf
+  ok   an error with CHECK off is not a bus error
+  ok   and not latched
+  ok   the PROM writes IENA|TEST|CHECK (0xfefe7f32)
+  ok   TEST reaches the memory controller
+  ok   CHECK reaches the memory controller
+  ok   a CPU read with bad byte 0 is a bus error
+  ok   the bus error register says memory error
+  ok   bad byte 0: nibble 0x7 (PROM 0xfefe7fa6)
+  ok   the address register holds it
+  ok   no level 7 for a CPU cycle
+  ok   a second error while frozen keeps the first
+  ok   and its address
+  ok   a write to D7..0 of the address register does not unfreeze
+  ok   a write to D31..24 of the address register does
+  ok   and leaves the enables (Sun-3: D6..4 unaffected)
+  ok   bad byte 1: nibble 0xb
+  ok   bad byte 2: nibble 0xd
+  ok   bad byte 3: nibble 0xe
+  ok   address of byte 3
+  ok   rewriting the enables with CHECK on keeps the error
+  ok   clearing CHECK clears the error (Sun-3 5.5)
+  ok   a DVMA cycle is not a CPU bus error
+  ok   the DVMA error is latched
+  ok   the address register flags DVMA in bit 31
+  ok   IENA set: a DVMA error is level 7
+  ok   IENA off: no level 7
+  ok   IENA back on: level 7 again
+  ok   the master enable gates it too
+  ok   the kernel ack (andil #0xc0000000) clears it
+  ok   bus errors only with CHECK set
+auxiliary latches
+  ok   FDC control TC|MTRON|DSEL0 (Linux sun3xflop.h)
+  ok   FDC control reads back
+  ok   FDC vector 0x40 (NetBSD GENERIC3X vect 0x40)
+  ok   FDC vector reads back
+  ok   printer latch 00 reads back
+  ok   printer latch 55 reads back
+  ok   printer latch aa reads back
+  ok   printer latch ff reads back
+  ok   printer latch output
+interrupt acknowledge
+  ok   level 6 with the FDC requesting: the FVR answers
+  ok   with the vector on D31..24
+  ok   and drives the bus
+  ok   not the SCC
+  ok   not an autovector
+  ok   level 6, SCC only: the SCC answers
+  ok   the FVR does not drive the bus
+  ok   level 1 autovectors
+  ok   level 2 autovectors
+  ok   level 3 autovectors
+  ok   level 4 autovectors
+  ok   level 5 autovectors
+  ok   level 7 autovectors
+  ok   no acknowledge, no autovector
+the CPU port
+  ok   another device: dout_oe off
+  ok   a write: dout_oe off
+  ok   no cs: dout_oe off
+  ok   a read of the interrupt register drives the bus
+  ok   an 8-bit register ignores lane D23..16
+reset
+  ok   reset clears the enable register
+  ok   reset clears the memory error enables (Sun-3 5.5)
+  ok   reset clears the interrupt register
+  ok   reset lights the LEDs
+tb_sun3x_sysregs: 123 checks, 0 failed

@@ -1,0 +1,77 @@
+the PROM's device table (3/80 list)
+  ok   Keybrd Mouse                                 62000000
+  ok   Serial Port                                  62002000
+  ok   EEPROM                                       64000000
+  ok   TOD                                          640007f8
+  ok   IDPROM (3/80)                                640007d8
+  ok   Mem Err Reg                                  61001000
+  ok   Int Reg                                      61001400
+  ok   le Ethernet                                  65002000
+  ok   Sys ENA Reg                                  61000000
+  ok   Bus ERR Reg                                  61000400
+  ok   VIDEOMEM_BASE (P4 space)                     50400000
+  ok   P4 Video Reg                                 50300000
+  ok   P4 DAC (P4 space)                            50200000
+  ok   P4 ENA Plane (P4 space)                      50600000
+  ok   IOMAPPER                                     60000000
+  ok   FDC                                          6e000000
+  ok   FDC_CNTRL_REG                                6e000400
+  ok   FDC_VEC_REG                                  6e000800
+  ok   PRINTER_PORT                                 6f00003c
+NetBSD obio.h / obmem.h
+  ok   OBIO_DIAGREG                                 61000800
+  ok   memory error address register                61001004
+  ok   OBIO_EMULEX_SCSI                             66000000
+  ok   OBIO_EMULEX_DMA                              66001000
+  ok   ESP register 15 (4-byte stride)              6600003c
+  ok   DMA test register                            6600100c
+  ok   RAM at 0                                     00000000
+  ok   RAM, last byte below OBMEM_RAM_END           3fffffff
+  ok   the last I/O mapper descriptor               60001ffc
+  ok   PROM physical (0x63007860: the PROM reads its TC there) 63007860
+  ok   ZS kbd channel A data                        62000006
+  ok   ZS tty channel A data                        62002006
+what a 3/80 does not have: a timeout
+  ok   OBMEM_RAM_END (0x40000000)                   40000000
+  ok   OBIO_FPA_ADDR (3/470 only)                   5c000000
+  ok   OBIO_IDPROM1 (3/470 only)                    61000c00
+  ok   0x61001800 (Linux SUN3X_DIAGREG; the PROM never uses it) 61001800
+  ok   0x61001c00                                   61001c00
+  ok   OBIO_INTEL_ETHER (3/470 only)                65000000
+  ok   OBIO_CLOCK1 0x64002000 is the MK48T02 mirror 64002000
+  ok   OBIO_PCACHE_TAGS (3/470 only)                68000000
+  ok   OBIO_ECCPARREG (3/470 only)                  6a1e0000
+  ok   OBIO_IOC_TAGS (3/470 only)                   6c000000
+  ok   OBIO_IOC_FLUSH (3/470 only)                  6d000000
+  ok   0x67000000                                   67000000
+  ok   0x6e000c00                                   6e000c00
+  ok   printer page, not the data latch             6f000000
+  ok   printer page, 0x6f000038                     6f000038
+  ok   0x51000000 (past P4 space)                   51000000
+  ok   0x4fffffff                                   4fffffff
+  ok   0x5fffffff                                   5fffffff
+  ok   0x7c000000 (past OBIO_MAX_ADDRESS)           7c000000
+  ok   0xfefe0228 with boot state off               fefe0228
+slot boundaries in the 0x61 page (A12..A10)
+  ok   0x610003fc: still the enable slot            610003fc
+  ok   0x610007fc: still bus error                  610007fc
+  ok   0x61000bfc: still diagnostic                 61000bfc
+  ok   0x61001008: control again (A2 = 0)           61001008
+  ok   0x6100100c: address again (A2 = 1)           6100100c
+  ok   0x610017fc: still interrupt                  610017fc
+  ok   0x61002000: slot 0 again                     61002000
+  ok   0x62001ffc: still kbd (A13 = 0)              62001ffc
+  ok   0x66000ffc: still ESP (A12 = 0)              66000ffc
+  ok   0x6e0007fc: still FDC control                6e0007fc
+  ok   0x6e000bfc: still FDC vector                 6e000bfc
+  ok   0x50ffffff: last byte of P4 space            50fffffc
+boot state and function codes
+  ok   reset vector fetch at 0 in boot state (FC 6) 00000000
+  ok   PROM entry 0xfefe0228 in boot state (FC 6)   fefe0228
+  ok   boot state, supervisor data (FC 5) to RAM    00000000
+  ok   boot state, supervisor data (FC 5) to the enable reg 61000000
+  ok   boot state, user program (FC 2) is not redirected 00001000
+  ok   normal state, FC 6 at 0 is RAM               00000000
+  ok   CPU space (FC 7) is not a miss               fffffff0
+  ok   CPU space (FC 7) in boot state               00000000
+tb_sun3x_decode: 71 checks, 0 failed

@@ -1,0 +1,54 @@
+descriptor storage (PROM mask 0x01ffe007)
+  ok   all ones reads back as the PROM mask
+  ok   the PROM sentinel 0x01234567 reads back 0x01234007
+  ok   CI is not stored under the mask
+  ok   BX is not stored under the mask
+  ok   M and U are not stored under the mask
+  ok   PA bits 31..25 are not stored
+  ok   PA bit 24 is stored
+  ok   PA bit 13 is stored
+  ok   bit 12 is not stored
+byte lanes (be[3] = D31..24, the byte at offset 0)
+  ok   lane D31..24 written alone
+  ok   lane D23..16 written alone
+  ok   lane D15..8 written alone
+  ok   lane D7..0 written alone
+  ok   no lane enabled writes nothing
+the CPU port
+  ok   dout_oe is off during a write
+  ok   dout_oe is off without cs
+  ok   dout_oe is on for a read
+  ok   the last descriptor (index 2047)
+  ok   index 2047 is not index 1023
+translation
+  ok   valid page 5: pa = page address | offset
+  ok   valid page 5: no error
+  ok   valid page 5: cause 0
+  ok   xdone is not combinational
+  ok   xdone the clock after the request
+  ok   xdone lasts one clock
+  ok   last byte of page 5 is still page 5
+  ok   first byte of page 6 (write)
+  ok   page 6 write allowed
+  ok   the top page (DVMA 0xffe000) is descriptor 2047
+  ok   page 4 offset 0x1000: offset bit 12 from the DVMA address
+descriptor types and protection
+  ok   DT 00 is invalid
+  ok   DT 00 cause 1
+  ok   DT 10 is an invalid code
+  ok   DT 10 cause 2
+  ok   DT 11 is an invalid code
+  ok   an invalid code wins over write protect
+  ok   write-protected page: a read is allowed
+  ok   write-protected page: read pa
+  ok   write-protected page: a write is refused
+  ok   write-protected page: cause 3
+  ok   invalid wins over write protect
+  ok   CI and BX report 0 under the mask
+the result holds until the next request
+  ok   pa held after xdone
+reset
+  ok   descriptors survive reset
+  ok   the sentinel survives reset
+  ok   xdone low after reset
+tb_sun3x_iommu: 46 checks, 0 failed
