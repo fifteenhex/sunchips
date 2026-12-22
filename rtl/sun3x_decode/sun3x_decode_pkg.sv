@@ -27,4 +27,5 @@ package sun3x_decode_pkg;
     localparam logic [4:0] DEV_FCR    = 5'd18;
     localparam logic [4:0] DEV_FVR    = 5'd19;
     localparam logic [4:0] DEV_LPT    = 5'd20;
+    localparam logic [4:0] DEV_LPTREG = 5'd21;
 endpackage

@@ -6,7 +6,7 @@
  * 32-bit port; the decode mirrors it through 0x60xxxxxx). read and write
  * take a byte offset into it and a size of 1, 2 or 4 bytes, big-endian,
  * as the 68030 would put them on a 32-bit port. Only the bits the 3/80
- * PROM keeps (0x01ffe007: page address 24..13, WP, DT) are stored; the
+ * PROM tests (0x03ffe007: page address 25..13, WP, DT) are stored; the
  * rest read 0. reset() leaves the table alone: it is memory.
  *
  * TRANSLATE takes a 24-bit DVMA address (a device with fewer address

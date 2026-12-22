@@ -12,6 +12,8 @@
 //   0x6e000400  floppy control register (the "auxiliary" latch)
 //   0x6e000800  floppy vector register
 //   0x6f00003c  printer port data latch
+//   0x6f000000-0x6f00003b  the printer port's other registers: answered,
+//               writes dropped, reads 0 (a gap: nothing says what they are)
 //
 // plus the 100 Hz clock interrupt source (the MK48T02 has no interrupt
 // output, so the board has a timer of its own), the clock interrupt
@@ -30,10 +32,13 @@
 // CHECK set the first error is latched (INTR) until a write to the
 // address register's D31..24 or CHECK cleared. A CPU cycle ends in a bus
 // error (`cpu_berr`, combinational, and the bus error register loads
-// 0x80); a DVMA cycle raises level 7 when IENA is set. The lane nibble
-// reads 0 for a bad lane and 1 for a good one: the 3/80 PROM's forced
-// parity test expects 0x7, 0xb, 0xd, 0xe for a bad byte 0, 1, 2, 3
-// (PROM 0xfefe7fa2..0xfefe7fe8).
+// 0x80); a DVMA cycle raises level 7 when IENA is set. With an error
+// latched the lane nibble reads 0 for a bad lane and 1 for a good one:
+// the 3/80 PROM's forced parity test expects 0x7, 0xb, 0xd, 0xe for a bad
+// byte 0, 1, 2, 3 (PROM 0xfefe7fa2..0xfefe7fe8). With none latched it
+// reads 0: the PROM's parity test reads the register back as exactly the
+// 0x40 it wrote (0xfefe7dd4..0xfefe7de4) and, after clearing an error,
+// requires the nibble to be 0 (0xfefe8024..0xfefe8034).
 //
 // SPDX-License-Identifier: GPL-2.0-or-later
 
@@ -109,6 +114,7 @@ module sun3x_sysregs
     localparam logic [4:0] DEV_FCR    = sun3x_decode_pkg::DEV_FCR;
     localparam logic [4:0] DEV_FVR    = sun3x_decode_pkg::DEV_FVR;
     localparam logic [4:0] DEV_LPT    = sun3x_decode_pkg::DEV_LPT;
+    localparam logic [4:0] DEV_LPTREG = sun3x_decode_pkg::DEV_LPTREG;
     // ---- register file ----
     logic [15:0] ena_q;
     logic [7:0]  ber_q, diag_q, int_q, fcr_q, fvr_q, lpt_q;
@@ -207,7 +213,7 @@ module sun3x_sysregs
                 DEV_ENA:    dout = {ena_q & ENA_RW, 16'h0};
                 DEV_BER:    dout = {ber_q, 24'h0};
                 DEV_DIAG:   dout = {diag_q, 24'h0};
-                DEV_MECTL:  dout = {me_intr, me_iena, me_test, me_check, ~me_lanes, 24'h0};
+                DEV_MECTL:  dout = {me_intr, me_iena, me_test, me_check, me_intr ? ~me_lanes : 4'h0, 24'h0};
                 DEV_MEADDR: dout = {me_dvma, 1'b0, me_addr};
                 DEV_INTREG: dout = {int_q, 24'h0};
                 DEV_FCR:    dout = {fcr_q, 24'h0};
@@ -222,7 +228,7 @@ module sun3x_sysregs
     always_comb begin
         case (dev)
             DEV_ENA, DEV_BER, DEV_DIAG, DEV_MECTL, DEV_MEADDR, DEV_INTREG,
-            DEV_FCR, DEV_FVR, DEV_LPT: dout_oe = cs && rd;
+            DEV_FCR, DEV_FVR, DEV_LPT, DEV_LPTREG: dout_oe = cs && rd;
             default:                   dout_oe = 1'b0;
         endcase
         if (iack_fdc)

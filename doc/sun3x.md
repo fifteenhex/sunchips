@@ -10,21 +10,21 @@ unverified facts, and what a machine model would need.
 
 ## What belongs here and what does not
 
-| Part on the board                                                | Where it belongs          | Notes                                                                                |
-| ---------------------------------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------ |
-| Am7990 LANCE (Ethernet)                                          | retrochips                | DMA goes through the I/O mapper                                                      |
-| NCR 53C90 ESP (SCSI)                                             | retrochips                | see "A correction to the brief" below                                                |
-| Z8530 SCC x2                                                     | retrochips                | keyboard/mouse and ttya/ttyb                                                         |
-| MK48T02 (NVRAM, IDPROM, clock)                                   | retrochips                | the 3/80 has no Intersil 7170 and no separate IDPROM                                 |
-| Intel 82072/82077 FDC                                            | retrochips                | NetBSD `fd.c` drives it as an 82072; MAME models an 82077                            |
-| DVMA I/O mapper                                                  | **here**: `sun3x_iommu`   | 2048-entry page table at 0x60000000                                                  |
-| enable, bus error, diagnostic, memory error, interrupt registers | **here**: `sun3x_sysregs` | the 0x61000000 page                                                                  |
-| clock interrupt source and interrupt glue                        | **here**: `sun3x_sysregs` | 100 Hz timer, priority encoder, acknowledge                                          |
-| floppy control/vector, printer data latch                        | **here**: `sun3x_sysregs` | the "auxiliary" latches                                                              |
-| physical address decode                                          | **here**: `sun3x_decode`  | including boot state                                                                 |
-| bwtwo (P4 monochrome frame buffer)                               | **here**: `bwtwo`         | a P4 card (MG3/MG4, 501-1402), not on the CPU board                                  |
-| ESP DMA engine at 0x66001000                                     | here, **not yet built**   | Sun's "DMA" gate array, rev 0 (NetBSD `dma.c`); the SPARC DMA chips' register layout |
-| parity generation/checking, DRAM control                         | here, **not built**       | the memory is the host's; `sun3x_sysregs` takes its error reports                    |
+| Part on the board                                                | Where it belongs          | Notes                                                                             |
+| ---------------------------------------------------------------- | ------------------------- | --------------------------------------------------------------------------------- |
+| Am7990 LANCE (Ethernet)                                          | retrochips                | DMA goes through the I/O mapper                                                   |
+| NCR 53C90 ESP (SCSI)                                             | retrochips                | see "A correction to the brief" below                                             |
+| Z8530 SCC x2                                                     | retrochips                | keyboard/mouse and ttya/ttyb                                                      |
+| MK48T02 (NVRAM, IDPROM, clock)                                   | retrochips                | the 3/80 has no Intersil 7170 and no separate IDPROM                              |
+| Intel 82072/82077 FDC                                            | retrochips                | NetBSD `fd.c` drives it as an 82072; MAME models an 82077                         |
+| DVMA I/O mapper                                                  | **here**: `sun3x_iommu`   | 2048-entry page table at 0x60000000                                               |
+| enable, bus error, diagnostic, memory error, interrupt registers | **here**: `sun3x_sysregs` | the 0x61000000 page                                                               |
+| clock interrupt source and interrupt glue                        | **here**: `sun3x_sysregs` | 100 Hz timer, priority encoder, acknowledge                                       |
+| floppy control/vector, printer data latch                        | **here**: `sun3x_sysregs` | the "auxiliary" latches                                                           |
+| physical address decode                                          | **here**: `sun3x_decode`  | including boot state                                                              |
+| bwtwo (P4 monochrome frame buffer)                               | **here**: `bwtwo`         | a P4 card (MG3/MG4, 501-1402), not on the CPU board                               |
+| ESP DMA engine at 0x66001000                                     | **here**: `sun3x_espdma`  | Sun's "DMA" gate array, rev 0 (NetBSD `dma.c`); [espdma.md](espdma.md)            |
+| parity generation/checking, DRAM control                         | the machine model         | the memory is the host's; `sun3x_sysregs` takes its error reports (smol68k sun3x) |
 
 ### A correction to the brief
 
@@ -102,7 +102,8 @@ its 3/80 list is the first column of evidence below. NetBSD
 | 0x6e000000            | FDC                                    | 8    | PROM "FDC"                                  |
 | 0x6e000400            | FDC control register                   | 8    | PROM "FDC_CNTRL_REG"; Linux `sun3xflop.h`   |
 | 0x6e000800            | FDC vector register                    | 8    | PROM "FDC_VEC_REG"; NetBSD `fd.c`           |
-| 0x6f00003c            | printer port data                      | 8    | PROM "PRINTER_PORT"                         |
+| 0x6f00003c            | printer port data (A1..A0 ignored)     | 8    | PROM "PRINTER_PORT"                         |
+| 0x6f000000-0x6f00003b | printer port, its other registers      | 8    | PROM 0xfefe7248, 0xfefe85d4, 0xfefe0c18     |
 
 Port widths: the registers the PROM touches only with `moveb` are
 treated as 8-bit ports, the enable register (`movew`) as 16, the memory
@@ -182,12 +183,17 @@ What software writes:
 * NetBSD `iommu_enter()`: `(pa & 0xffffe000) | 1`; `iommu_remove()`: 0.
 * Linux `dvma_map_iommu()`: `(pa & 0x03ffe000) | 1`, then ORs in
   `IOMMU_FULL_BLOCK` (0x20); unmapping writes 0.
-* The PROM stores a TC value in descriptor 0 and reads it back through
-  the mask **0x01ffe007** (PROM 0xfefe0262..0xfefe026e), where a full
-  32-bit memory would need no mask. The model stores only those bits
-  (page address 24..13, WP, DT), so a 3/80 can map 32 MB of physical
-  memory for DVMA; that the other bits are absent rather than merely
-  unreliable is unverified, and so is what they read as (0 here).
+* The PROM's I/O Mapper RAM test walks a one through every descriptor and
+  compares what it reads back through the mask **0x03ffe007** (PROM
+  0xfefe7b04..0xfefe7b20), where a full 32-bit memory would need no
+  mask, and Linux masks the page address with 0x03ffe000. The model
+  stores only those bits (page address 25..13, WP, DT), so a 3/80 can
+  map 64 MB of physical memory for DVMA; that the other bits are absent
+  rather than merely unreliable is unverified, and so is what they read
+  as (0 here). The PROM's reset code reads descriptor 0 back through a
+  narrower 0x01ffe007 (0xfefe0262..0xfefe026e) for its own sentinel; an
+  earlier version of the model took that mask, and the PROM's own test
+  failed on bit 25 when the machine ran it.
 * Reset does not clear the table: it is memory (unverified).
 
 ## The system registers (`sun3x_sysregs`)
@@ -251,13 +257,13 @@ NetBSD `leds.c` cycles patterns from the clock interrupt when idle.
 ARCH 5.5/5.5.1 (parity memory), confirmed for the 3/80 by NetBSD
 `memerr.h` and the PROM:
 
-| Bit (control) | Name      | ARCH                               | 3/80                                                           |
-| ------------- | --------- | ---------------------------------- | -------------------------------------------------------------- |
-| 7             | INTR      | error latched (read only)          |                                                                |
-| 6             | IENA      | level 7 interrupt enable           |                                                                |
-| 5             | TEST      | write inverted parity              |                                                                |
-| 4             | CHECK     | check parity on reads              |                                                                |
-| 3-0           | ERR24..00 | bad byte D31..24 .. D7..0, 1 = bad | **0 = bad**: the PROM expects 0x7/0xb/0xd/0xe for byte 0/1/2/3 |
+| Bit (control) | Name      | ARCH                               | 3/80                                                                                  |
+| ------------- | --------- | ---------------------------------- | ------------------------------------------------------------------------------------- |
+| 7             | INTR      | error latched (read only)          |                                                                                       |
+| 6             | IENA      | level 7 interrupt enable           |                                                                                       |
+| 5             | TEST      | write inverted parity              |                                                                                       |
+| 4             | CHECK     | check parity on reads              |                                                                                       |
+| 3-0           | ERR24..00 | bad byte D31..24 .. D7..0, 1 = bad | **0 = bad** with an error latched (0x7/0xb/0xd/0xe for byte 0/1/2/3); **0 with none** |
 
 The address register freezes the failing address (ARCH: virtual address,
 context and a DVMA bit in D31). The PROM compares it masked with
@@ -335,8 +341,13 @@ them to 3 broke SunOS).
   it.
 * **Printer data, 0x6f00003c**: the PROM writes progress codes to it,
   and its "Printer Controller Check" reports "Data Error Expected 0x%x,
-  OBS 0x%x": the latch reads back. Nothing else of the printer port is
-  known.
+  OBS 0x%x": the latch reads back.
+* **The rest of the printer port, 0x6f000000-0x6f00003b**: the PROM
+  writes 0 to 0x6f000030 at reset (0xfefe7248) and in its level 1
+  interrupt test (0xfefe85d4), each with only the PROM's own vectors in
+  place, and its monitor writes a byte to 0x6f000000 (0xfefe0c18), so
+  these addresses answer rather than time out. What the registers are is
+  not known: the model takes writes and reads 0 (a gap).
 
 ### IDPROM and NVRAM (in the MK48T02, a retrochips part)
 
@@ -363,31 +374,32 @@ is 0x50000000.
 
 | Block           | What                                                              | Checks | Mutations | `make area`               |
 | --------------- | ----------------------------------------------------------------- | ------ | --------- | ------------------------- |
-| `sun3x_iommu`   | descriptor table and translation                                  | 46     | 22        | 166668 cells, 30749 flops |
-| `sun3x_decode`  | the physical map, port widths, boot state, CPU space              | 71     | 23        | 121 cells, 0 flops        |
-| `sun3x_sysregs` | the eight registers, three latches, clock source, interrupt logic | 123    | 40        | 424 cells, 108 flops      |
+| `sun3x_iommu`   | descriptor table and translation                                  | 47     | 23        | 177499 cells, 32798 flops |
+| `sun3x_decode`  | the physical map, port widths, boot state, CPU space              | 74     | 25        | 121 cells, 0 flops        |
+| `sun3x_sysregs` | the eight registers, three latches, clock source, interrupt logic | 129    | 43        | 428 cells, 108 flops      |
+| `sun3x_espdma`  | the ESP DMA engine: registers, packer, ESP reset and interrupt    | 61     | 30        | 836 cells, 159 flops      |
 | `bwtwo`         | P4 register, card decode, timing, shifter, vertical interrupt     | 58     | 30        | 326 cells, 111 flops      |
 
 Checks are each testbench's own count (`tb/tb_<block>.cpp`, `make
 check`), mutations the suite's (`tb/mutants-<block>.sh`, every one
 caught), cells and flops yosys's generic synthesis. The I/O mapper's
 figure is its table built as flops: 2048 descriptors of the 15 stored
-bits are 30720 of the 30749; an FPGA build puts the table in RAM. The
+bits are 32768 of the 32798; an FPGA build puts the table in RAM. The
 bwtwo figure is at full size (`bwtwo_full`).
 
 ## Gaps (behaviour the real board has and the model lacks)
 
-* **The ESP's DMA engine** (0x66001000, Sun's rev 0 "DMA" gate array;
-  NetBSD `dmareg.h` and `dma.c` ("The Sun3/80 used only the old rev zero
-  chip"), Linux `dvma.h`, which describes it as `struct
-  sparc_dma_registers`): not built. It is the next block.
+* **The ESP's DMA engine**: built (`sun3x_espdma`); its own gaps are in
+  [espdma.md](espdma.md).
 * **The bus cycle timer**: a 3/80 must end a cycle nothing answers with
   a bus error after some time. `sun3x_decode` says when nothing will
   answer; who counts and how long is not modelled.
 * **The parity generator and checker and the DRAM controller**: the
-  memory is the host's.
+  memory is the host's. smol68k's Sun-3/80 machine keeps the bytes
+  written with TEST set and checks them (its "parity window"), which is
+  what the PROM's parity tests need.
 * **The printer port** other than its data latch (strobe, status, its
-  level-1 interrupt source).
+  level-1 interrupt source): its other registers answer and read 0.
 * **The keyboard/mouse and serial line drivers**, the Ethernet
   transceiver and other analogue parts.
 * **No pin tables.** No document gives the pinout of any 3/80 gate array
@@ -406,7 +418,7 @@ bwtwo figure is at full size (`bwtwo_full`).
   does not name (the 0x61 page decodes A12..A10, the memory error pair
   A2, the MK48T02 2 KiB, the I/O mapper 8 KiB, and so on).
 * The PROM's port width (modelled as 8 bits).
-* The I/O mapper stores only 0x01ffe007, unimplemented bits read 0, and
+* The I/O mapper stores only 0x03ffe007, unimplemented bits read 0, and
   reset leaves the table alone.
 * The I/O mapper does not update U and M; descriptor code 1x refuses
   the transfer as invalid; write protect is checked after validity.
@@ -414,8 +426,11 @@ bwtwo figure is at full size (`bwtwo_full`).
 * The bus error register's bit 0, its writability, and that a read does
   not clear it.
 * The diagnostic register reads back (from the PROM's `btst`).
-* The memory error lane bits are active low on the 3/80 (from the PROM's
-  expected values), and read 0xf with no error latched.
+* The memory error lane bits are active low on the 3/80 with an error
+  latched, and read 0 with none (both from the PROM's expected values,
+  0xfefe7fa2..0xfefe7fe8, 0xfefe7dd4 and 0xfefe8024).
+* The printer port's page 0x6f000000-0x6f00003f answers, and the data
+  latch ignores A1..A0.
 * A DVMA parity error raises level 7 when IENA is set; a CPU one never
   does.
 * The memory error address register holds the physical address in
@@ -454,5 +469,21 @@ of all of this. To run these blocks instead, through
 6. Map the bwtwo's P4 register through `sunchips_bwtwo_read/write()`,
    keep VRAM as host memory, and run the card in bursts for VTRACE and
    the level-4 interrupt.
-7. Still missing: the ESP DMA engine (here) and a 53C90 ESP model (the
-   QEMU machine uses a 5380), which the PROM's self-test needs.
+7. The ESP DMA engine (`sunchips_espdma.h`) beside a 53C90 model (the
+   QEMU machine uses a 5380, which the PROM's self-test refuses).
+
+## What the PROM found
+
+smol68k's Sun-3/80 machine (branch `intern-sun3x-20261222`, its
+`docs/sun3x.md`) runs these blocks under the genuine 3/80 boot PROM, and
+the PROM disagreed with this repository three times. Each was settled by
+the PROM's own code, cited above, and each testbench now checks it:
+
+| What the testbench had             | What the PROM needs                | Where                  |
+| ---------------------------------- | ---------------------------------- | ---------------------- |
+| I/O mapper keeps 0x01ffe007        | bit 25 too: 0x03ffe007             | 0xfefe7b10, 0xfefe7b1a |
+| memory error nibble 0xf when clear | 0: exactly 0x40 after writing IENA | 0xfefe7ddc, 0xfefe8028 |
+| only 0x6f00003c answers            | 0x6f000030 too, written at reset   | 0xfefe7248, 0xfefe85d4 |
+
+The first is the kind no testbench here could have found: the mask was
+read out of the PROM, from the wrong one of its two uses.

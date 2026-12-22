@@ -15,13 +15,13 @@ confirms).
 
 ## State
 
-| Block           | Function                                                         | Core | Pads | Pinout | Bridge | Doc                          |
-| --------------- | ---------------------------------------------------------------- | ---- | ---- | ------ | ------ | ---------------------------- |
-| `sun3x_iommu`   | DVMA I/O mapper (2048 descriptors, translation)                  | yes  | no   | no     | yes    | [doc/sun3x.md](doc/sun3x.md) |
-| `sun3x_decode`  | physical address decode, port widths, boot state                 | yes  | --   | --     | yes    | [doc/sun3x.md](doc/sun3x.md) |
-| `sun3x_sysregs` | system registers, clock source, interrupt logic, aux latches     | yes  | no   | no     | yes    | [doc/sun3x.md](doc/sun3x.md) |
-| `bwtwo`         | P4 monochrome frame buffer: P4 register, decode, timing, shifter | yes  | no   | no     | yes    | [doc/bwtwo.md](doc/bwtwo.md) |
-| ESP DMA engine  | Sun "DMA" rev 0 at 0x66001000                                    | no   | no   | no     | no     | [doc/sun3x.md](doc/sun3x.md) |
+| Block           | Function                                                         | Core | Pads | Pinout | Bridge | Doc                            |
+| --------------- | ---------------------------------------------------------------- | ---- | ---- | ------ | ------ | ------------------------------ |
+| `sun3x_iommu`   | DVMA I/O mapper (2048 descriptors, translation)                  | yes  | no   | no     | yes    | [doc/sun3x.md](doc/sun3x.md)   |
+| `sun3x_decode`  | physical address decode, port widths, boot state                 | yes  | --   | --     | yes    | [doc/sun3x.md](doc/sun3x.md)   |
+| `sun3x_sysregs` | system registers, clock source, interrupt logic, aux latches     | yes  | no   | no     | yes    | [doc/sun3x.md](doc/sun3x.md)   |
+| `bwtwo`         | P4 monochrome frame buffer: P4 register, decode, timing, shifter | yes  | no   | no     | yes    | [doc/bwtwo.md](doc/bwtwo.md)   |
+| `sun3x_espdma`  | the ESP's DMA engine, Sun "DMA" rev 0 at 0x66001000              | yes  | no   | no     | yes    | [doc/espdma.md](doc/espdma.md) |
 
 [doc/sun3x.md](doc/sun3x.md) is the 3/80's memory map and every
 Sun-specific register, what the PROM, SunOS, NetBSD and Linux expect of
@@ -31,6 +31,16 @@ says what comes next.
 No pin tables: no document gives the pinout of a 3/80 gate array (there
 is no 3/80 schematic on bitsavers). Every figure here is from
 simulation; nothing has been compared with a real Sun-3/80.
+
+**The blocks run the real 3/80 boot PROM**, inside smol68k's Sun-3/80
+machine (smol68k branch `intern-sun3x-20261222`, `docs/sun3x.md`), with
+retrochips' Z85C30s, MK48T02, Am7990, 53C90 and 82072 beside them. The
+PROM is the testbench there, and it found three things the testbenches
+here had wrong, each now fixed with the PROM address that settles it
+(doc/sun3x.md "What the PROM found"): the I/O mapper keeps page address
+bit 25 too, the memory error register's lane nibble reads 0 when
+nothing is latched, and the printer port answers more than its data
+latch.
 
 ## Building and testing
 

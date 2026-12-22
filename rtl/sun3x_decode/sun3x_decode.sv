@@ -23,7 +23,12 @@
 //   0x65xxxxxx             A13 = 1 LANCE; A13 = 0 (3/470 Intel) nothing
 //   0x66xxxxxx             A12 = 0 ESP (53C90), 1 its DMA engine
 //   0x6exxxxxx             A11..10: 0 82077 FDC, 1 FDC control, 2 FDC vector
-//   0x6f00003c             printer port data latch
+//   0x6f00003c             printer port data latch (A1..A0 ignored)
+//   0x6f000000-0x6f00003b  the printer port's other registers: the PROM
+//                          writes 0x6f000030 at reset and in its level 1
+//                          interrupt test (0xfefe7248, 0xfefe85d4) with
+//                          no bus error handler of its own, and its
+//                          monitor writes 0x6f000000 (0xfefe0c18)
 //
 // BOOT STATE (enable register bit 15 clear, the state after reset):
 // every supervisor program fetch (FC 6) goes to the PROM whatever its
@@ -76,6 +81,7 @@ module sun3x_decode
     localparam logic [4:0] DEV_FCR    = sun3x_decode_pkg::DEV_FCR;
     localparam logic [4:0] DEV_FVR    = sun3x_decode_pkg::DEV_FVR;
     localparam logic [4:0] DEV_LPT    = sun3x_decode_pkg::DEV_LPT;
+    localparam logic [4:0] DEV_LPTREG = sun3x_decode_pkg::DEV_LPTREG;
     always_comb begin
         dev = DEV_NONE;
         if (fc == 3'd7)
@@ -106,7 +112,7 @@ module sun3x_decode
                 2'd2: dev = DEV_FVR;
                 default: dev = DEV_NONE;
             endcase
-            8'h6f: dev = (addr[23:2] == 22'h00000f) ? DEV_LPT : DEV_NONE;
+            8'h6f: dev = (addr[23:6] == 18'h0) ? ((addr[5:2] == 4'hf) ? DEV_LPT : DEV_LPTREG) : DEV_NONE;
             default: dev = DEV_NONE;
         endcase
     end

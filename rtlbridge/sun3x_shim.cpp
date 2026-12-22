@@ -55,6 +55,7 @@ static int is_mine(int dev) {
     case SUNCHIPS_DEV_ENA: case SUNCHIPS_DEV_BER: case SUNCHIPS_DEV_DIAG:
     case SUNCHIPS_DEV_MECTL: case SUNCHIPS_DEV_MEADDR: case SUNCHIPS_DEV_INTREG:
     case SUNCHIPS_DEV_FCR: case SUNCHIPS_DEV_FVR: case SUNCHIPS_DEV_LPT:
+    case SUNCHIPS_DEV_LPTREG:
         return 1;
     }
     return 0;

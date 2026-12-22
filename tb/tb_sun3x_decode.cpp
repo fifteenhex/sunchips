@@ -15,7 +15,7 @@
 #include <cstdio>
 
 enum { NONE, RAM, P4, IOMMU, ENA, BER, DIAG, MECTL, MEADDR, INTREG, ZS_KBD,
-       ZS_TTY, PROM, NVRAM, LE, ESP, ESPDMA, FDC, FCR, FVR, LPT };
+       ZS_TTY, PROM, NVRAM, LE, ESP, ESPDMA, FDC, FCR, FVR, LPT, LPTREG };
 enum { P8, P16, P32 };
 
 static Vsun3x_decode *top;
@@ -91,8 +91,14 @@ int main(int argc, char **argv) {
     ck("OBIO_IOC_FLUSH (3/470 only)", 0x6d000000, NONE, 0);
     ck("0x67000000", 0x67000000, NONE, 0);
     ck("0x6e000c00", 0x6e000c00, NONE, 0);
-    ck("printer page, not the data latch", 0x6f000000, NONE, 0);
-    ck("printer page, 0x6f000038", 0x6f000038, NONE, 0);
+    // the PROM writes 0x6f000030 at reset (0xfefe7248) and in its level 1
+    // test (0xfefe85d4) with only the PROM's own vectors installed, and its
+    // monitor writes 0x6f000000 (0xfefe0c18): the page answers
+    ck("printer port register 0x6f000030 (PROM 0xfefe7248)", 0x6f000030, LPTREG, P8);
+    ck("printer port page 0x6f000000 (PROM 0xfefe0c18)", 0x6f000000, LPTREG, P8);
+    ck("the data latch ignores A1..A0: 0x6f00003e", 0x6f00003e, LPT, P8);
+    ck("past the printer page: 0x6f000040", 0x6f000040, NONE, 0);
+    ck("0x6f010030", 0x6f010030, NONE, 0);
     ck("0x51000000 (past P4 space)", 0x51000000, NONE, 0);
     ck("0x4fffffff", 0x4fffffff, NONE, 0);
     ck("0x5fffffff", 0x5fffffff, NONE, 0);

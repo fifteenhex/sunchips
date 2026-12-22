@@ -6,7 +6,9 @@
 // sys/arch/sun3/sun3x/iommu.h (DVMA page n = descriptor n, 8 KiB pages,
 // 24-bit DVMA space, PA from bits 31..13, DT 01 valid, WP refuses
 // writes), from the 3/80 boot PROM's reset code (a TC value stored in
-// descriptor 0 is read back under the mask 0x01ffe007, PROM 0xfefe0268)
+// descriptor 0 is read back under the mask 0x01ffe007, PROM 0xfefe0268;
+// its I/O Mapper RAM test reads every descriptor under 0x03ffe007, PROM
+// 0xfefe7b10)
 // and from doc/sun3x.md (reset leaves the table alone: it is memory).
 // None was obtained by running the core.
 //
@@ -63,9 +65,9 @@ int main(int argc, char **argv) {
     idle();
     top->rst = 1; clk(); clk(); top->rst = 0; clk();
 
-    printf("descriptor storage (PROM mask 0x01ffe007)\n");
+    printf("descriptor storage (PROM mask 0x03ffe007)\n");
     wr(0, 0xffffffff);
-    ckv("all ones reads back as the PROM mask", rd(0), 0x01ffe007);
+    ckv("all ones reads back as the PROM test's mask", rd(0), 0x03ffe007);
     wr(0, 0x01234567);
     ckv("the PROM sentinel 0x01234567 reads back 0x01234007", rd(0), 0x01234007);
     wr(1, 0x00000040);
@@ -74,8 +76,12 @@ int main(int argc, char **argv) {
     ckv("BX is not stored under the mask", rd(1), 0);
     wr(1, 0x00000018);
     ckv("M and U are not stored under the mask", rd(1), 0);
-    wr(2, 0xfe000000);
-    ckv("PA bits 31..25 are not stored", rd(2), 0);
+    wr(2, 0xfc000000);
+    ckv("PA bits 31..26 are not stored", rd(2), 0);
+    // the PROM's walking one reaches bit 25 and must read it back
+    // (0xfefe7b04..0xfefe7b20); Linux maps with 0x03ffe000
+    wr(2, 0x02000000);
+    ckv("PA bit 25 is stored (PROM 0xfefe7b1a)", rd(2), 0x02000000);
     wr(2, 0x01000000);
     ckv("PA bit 24 is stored", rd(2), 0x01000000);
     wr(2, 0x00002000);

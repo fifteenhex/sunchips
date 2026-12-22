@@ -18,7 +18,7 @@
 #include <cstdio>
 
 enum { NONE, RAM, P4, IOMMU, ENA, BER, DIAG, MECTL, MEADDR, INTREG, ZS_KBD,
-       ZS_TTY, PROM, NVRAM, LE, ESP, ESPDMA, FDC, FCR, FVR, LPT };
+       ZS_TTY, PROM, NVRAM, LE, ESP, ESPDMA, FDC, FCR, FVR, LPT, LPTREG };
 static const int TDIV = 8;      // the testbench build's TIMER_DIV
 
 static Vsun3x_sysregs *top;
@@ -225,11 +225,11 @@ int main(int argc, char **argv) {
     w8(INTREG, 0x01);
 
     printf("memory error registers, parity (Sun-3 5.5.1; the 3/80 PROM)\n");
-    ckv("no error: the lane nibble reads 0xf", r8(MECTL), 0x0f);
+    ckv("no error: the lane nibble reads 0 (PROM 0xfefe7dd4, 0xfefe8024)", r8(MECTL), 0x00);
     ckv("an error with CHECK off is not a bus error", parity(0x8, 0x1000, 0), 0);
-    ckv("and not latched", r8(MECTL), 0x0f);
+    ckv("and not latched", r8(MECTL), 0x00);
     w8(MECTL, 0x70);
-    ckv("the PROM writes IENA|TEST|CHECK (0xfefe7f32)", r8(MECTL), 0x7f);
+    ckv("the PROM writes IENA|TEST|CHECK (0xfefe7f32)", r8(MECTL), 0x70);
     ckv("TEST reaches the memory controller", top->par_test, 1);
     ckv("CHECK reaches the memory controller", top->par_check, 1);
     ckv("a CPU read with bad byte 0 is a bus error", parity(0x8, 0x20000, 0), 1);
@@ -243,7 +243,7 @@ int main(int argc, char **argv) {
     w32(MEADDR, 0x00000000, 0x1);
     ckv("a write to D7..0 of the address register does not unfreeze", r8(MECTL) & 0x8f, 0x87);
     w32(MEADDR, 0x00000000);
-    ckv("a write to D31..24 of the address register does", r8(MECTL) & 0x8f, 0x0f);
+    ckv("a write to D31..24 of the address register does", r8(MECTL) & 0x8f, 0x00);
     ckv("and leaves the enables (Sun-3: D6..4 unaffected)", r8(MECTL) & 0x70, 0x70);
     parity(0x4, 0x30001, 0);
     ckv("bad byte 1: nibble 0xb", r8(MECTL) & 0x0f, 0xb);
@@ -257,7 +257,7 @@ int main(int argc, char **argv) {
     w8(MECTL, 0x50);
     ckv("rewriting the enables with CHECK on keeps the error", r8(MECTL), 0xde);
     w8(MECTL, 0x40);
-    ckv("clearing CHECK clears the error (Sun-3 5.5)", r8(MECTL), 0x4f);
+    ckv("clearing CHECK clears the error (Sun-3 5.5)", r8(MECTL), 0x40);
     w8(MECTL, 0x50);
     ckv("a DVMA cycle is not a CPU bus error", parity(0x8, 0x3ffffff0, 1), 0);
     ckv("the DVMA error is latched", r8(MECTL), 0xd7);
@@ -274,6 +274,19 @@ int main(int argc, char **argv) {
     ckv("the kernel ack (andil #0xc0000000) clears it", top->ipl, 0);
     w8(MECTL, 0x00);
     ckv("bus errors only with CHECK set", parity(0xf, 0x100, 0), 0);
+    // the PROM's parity test (0xfefe7dc4..0xfefe7de4): IENA alone, nothing
+    // latched, and a byte read must give back exactly 0x40
+    w8(MECTL, 0x40);
+    ckv("IENA alone reads back as 0x40 (PROM 0xfefe7ddc)", r8(MECTL), 0x40);
+    // its forced test after an error (0xfefe7fd8..0xfefe8034): clear,
+    // CHECK, clean write and read, clear, then the nibble must be 0
+    w8(MECTL, 0x70);
+    parity(0x2, 0x40002, 0);
+    ckv("an error latched: nibble 0xd", r8(MECTL) & 0x0f, 0xd);
+    w32(MECTL, 0x00000000);
+    w8(MECTL, 0x10);
+    w8(MECTL, 0x00);
+    ckv("cleared: the nibble is 0 again (PROM 0xfefe8028)", r8(MECTL) & 0x0f, 0x0);
 
     printf("auxiliary latches\n");
     w8(FCR, 0x15);
@@ -288,6 +301,16 @@ int main(int argc, char **argv) {
         ckv(b, r8(LPT), v);
     }
     ckv("printer latch output", top->lpt, 0xff);
+    // the printer port's other registers: the PROM writes 0x6f000030 at
+    // reset and in its level 1 test (0xfefe7248, 0xfefe85d4) with only its
+    // own vectors in place, so the page answers; what they hold is a gap
+    w8(LPT, 0x5a);
+    w8(LPTREG, 0xff);
+    top->cs = 1; top->rd = 1; top->dev = LPTREG; top->be = 0x8; top->eval();
+    ckv("0x6f000030 answers (dout_oe)", top->dout_oe, 1);
+    ckv("and reads 0", top->dout >> 24, 0);
+    clk();
+    ckv("writing it leaves the data latch alone", r8(LPT), 0x5a);
 
     printf("interrupt acknowledge\n");
     top->irq_fdc = 1; top->irq_scc = 1;
@@ -330,7 +353,7 @@ int main(int argc, char **argv) {
     w8(MECTL, 0x50);
     top->rst = 1; clk(); top->rst = 0; clk();
     ckv("reset clears the enable register", r16(), 0);
-    ckv("reset clears the memory error enables (Sun-3 5.5)", r8(MECTL), 0x0f);
+    ckv("reset clears the memory error enables (Sun-3 5.5)", r8(MECTL), 0x00);
     ckv("reset clears the interrupt register", r8(INTREG), 0);
     ckv("reset lights the LEDs", top->leds, 0);
 

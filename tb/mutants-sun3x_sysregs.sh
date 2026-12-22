@@ -5,7 +5,7 @@
 # The defects this glue grows: an enable bit stored that the layout
 # draws as 0, boot state from the wrong bit, a bus error cause ORed
 # instead of loaded, a parity error latched without CHECK or over a
-# frozen one, the lane nibble active high, the unfreeze on the wrong
+# frozen one, the lane nibble active high or set with nothing latched, the unfreeze on the wrong
 # byte, a CPU parity error raising level 7, the clock flip-flop set
 # while disabled or not cleared by the acknowledge pulse, a level off by
 # one, the master enable ignored, the timer one count out, and the
@@ -49,6 +49,10 @@ mutate "LEDs reset to all dark" $F '
 s = s.replace("diag_q   <= 8\x27h0;", "diag_q   <= 8\x27hff;")'
 mutate "diagnostic register write-only" $F '
 s = s.replace("DEV_DIAG:   dout = {diag_q, 24\x27h0};", "DEV_DIAG:   dout = 32\x27h0;")'
+mutate "printer port registers not answered" $F '
+s = s.replace("DEV_FCR, DEV_FVR, DEV_LPT, DEV_LPTREG: dout_oe", "DEV_FCR, DEV_FVR, DEV_LPT: dout_oe")'
+mutate "printer port register writes the latch" $F '
+s = s.replace("if (w8 && dev == DEV_LPT)    lpt_q", "if (w8 && (dev == DEV_LPT || dev == DEV_LPTREG))    lpt_q")'
 mutate "printer latch bit 0 stuck" $F '
 s = s.replace("lpt_q  <= din[31:24];", "lpt_q  <= din[31:24] & 8\x27hfe;")'
 mutate "8-bit registers written from D23..16" $F '
@@ -65,7 +69,9 @@ s = s.replace("assign cpu_berr = perr && me_check && !perr_dvma;", "assign cpu_b
 mutate "a second error overwrites a frozen one" $F '
 s = s.replace("wire me_take = perr && me_check && !me_intr;", "wire me_take = perr && me_check;")'
 mutate "lane nibble active high" $F '
-s = s.replace("me_check, ~me_lanes, 24\x27h0}", "me_check, me_lanes, 24\x27h0}")'
+s = s.replace("me_intr ? ~me_lanes : 4\x27h0", "me_intr ? me_lanes : 4\x27h0")'
+mutate "lane nibble 0xf with nothing latched" $F '
+s = s.replace("me_intr ? ~me_lanes : 4\x27h0", "~me_lanes")'
 mutate "lane nibble bit order reversed" $F '
 s = s.replace("me_lanes <= perr_lanes;", "me_lanes <= {perr_lanes[0], perr_lanes[1], perr_lanes[2], perr_lanes[3]};")'
 mutate "unfreeze from any byte of the address register" $F '
@@ -125,6 +131,6 @@ s = s.replace("        if (iack_fdc)\n            dout_oe = 1\x27b1;\n", "")'
 
 # ---- the CPU port ----
 mutate "dout_oe on writes" $F '
-s = s.replace("DEV_FCR, DEV_FVR, DEV_LPT: dout_oe = cs && rd;", "DEV_FCR, DEV_FVR, DEV_LPT: dout_oe = cs;")'
+s = s.replace("DEV_FCR, DEV_FVR, DEV_LPT, DEV_LPTREG: dout_oe = cs && rd;", "DEV_FCR, DEV_FVR, DEV_LPT, DEV_LPTREG: dout_oe = cs;")'
 
 mut_done

@@ -14,13 +14,17 @@
 //   DT 01 valid, 00 invalid, 1x an invalid code. WP refuses device
 //   writes. CI and BX are hints to system caches the 3/80 does not have.
 //
-// IMPLEMENTED BITS. The 3/80 boot PROM's reset code stores the MMU's TC
-// in descriptor 0 and compares what it reads back under the mask
-// 0x01ffe007 (PROM 0xfefe0268: `andil #0x01ffe007`), i.e. page address
-// bits 24..13 plus WP and DT. That mask is the parameter PDE_MASK; bits
-// outside it are not stored and read as 0 (what they read as on a real
-// board is unverified). NetBSD writes all of 31..13, Linux masks with
-// 0x03ffe000.
+// IMPLEMENTED BITS. The 3/80 boot PROM's I/O Mapper RAM test writes a
+// walking one through every descriptor and compares what it reads back
+// under the mask 0x03ffe007 (PROM 0xfefe7b10, 0xfefe7b1a: `andil
+// #0x03ffe007`), i.e. page address bits 25..13 plus WP and DT, and Linux
+// masks the page address with 0x03ffe000: a 3/80 maps 64 MiB of physical
+// memory for DVMA. That mask is the parameter PDE_MASK; bits outside it
+// are not stored and read as 0 (what they read as on a real board is
+// unverified). NetBSD writes all of 31..13. (The PROM's reset code uses a
+// narrower 0x01ffe007 for its own sentinel, PROM 0xfefe0268; the test is
+// the one that says which bits exist: an earlier version of this block
+// took the reset code's mask and the PROM's own test failed on bit 25.)
 //
 // Reset does not clear the table: it is memory (unverified).
 //
@@ -44,7 +48,7 @@
 
 module sun3x_iommu #(
     parameter int          NENT     = 2048,
-    parameter logic [31:0] PDE_MASK = 32'h01ffe007
+    parameter logic [31:0] PDE_MASK = 32'h03ffe007
 ) (
     input  var logic        clk,
     input  var logic        rst,

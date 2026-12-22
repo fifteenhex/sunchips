@@ -31,9 +31,9 @@ int main(void) {
     /* the PROM's long access to the 8-bit memory error control register */
     sunchips_sun3x_write(s, 0x61001000, 4, 5, 0x00000070);
     CK("a long write to an 8-bit port: the last byte (0x70) stays",
-       sunchips_sun3x_read(s, 0x61001000, 1, 5, &v) == 0 && v == 0x7f);
+       sunchips_sun3x_read(s, 0x61001000, 1, 5, &v) == 0 && v == 0x70);
     sunchips_sun3x_read(s, 0x61001000, 4, 5, &v);
-    CK("a long read: four byte cycles, so the low byte is the register", (v & 0xff) == 0x7f && v == 0x7f7f7f7f);
+    CK("a long read: four byte cycles, so the low byte is the register", (v & 0xff) == 0x70 && v == 0x70707070);
     CK("par_check and par_test reach the host", sunchips_sun3x_par_check(s) && sunchips_sun3x_par_test(s));
     CK("a CPU parity error is a bus error", sunchips_sun3x_parity(s, 0x8, 0x2000, 0) == 1);
     sunchips_sun3x_read(s, 0x61000400, 1, 5, &v);
