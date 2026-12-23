@@ -88,7 +88,7 @@ module sun3x_sysregs
     input  var logic        irq_esp,      // level 2 (through its DMA engine)
     input  var logic        irq_le,       // level 3
     input  var logic        irq_p4,       // level 4 (P4.INT_)
-    input  var logic        irq_scc,      // level 6, vectored by the SCC
+    input  var logic        irq_scc,      // level 6, autovectored
     input  var logic        irq_fdc,      // level 6, vectored by the FVR
     output var logic [2:0]  ipl,          // 0: nothing pending
 
@@ -96,7 +96,6 @@ module sun3x_sysregs
     input  var logic        iack,
     input  var logic [2:0]  iack_lvl,
     output var logic        avec,         // terminate with an autovector
-    output var logic        iack_scc,     // the SCC answers with its vector
     output var logic        iack_fdc,     // the FVR is on D31..24
 
     // auxiliary latches
@@ -254,11 +253,14 @@ module sun3x_sysregs
         end
     end
 
-    // interrupt acknowledge: level 6 is vectored (the FDC's vector
-    // register first, then the SCCs); every other level autovectors
+    // interrupt acknowledge: the FDC's vector register answers level 6
+    // while the FDC is asking; everything else, the SCCs included,
+    // autovectors. The board runs no INTACK cycle for the Z8530s:
+    // "Our ZS chips all share a common, autovectored interrupt" (NetBSD
+    // sun3/dev/zs.c), and SunOS 4.1.1 takes vector 24 and prints
+    // "spurious level 6 interrupt" when the SCC is made to answer.
     assign iack_fdc = iack && iack_lvl == 3'd6 && irq_fdc;
-    assign iack_scc = iack && iack_lvl == 3'd6 && !irq_fdc && irq_scc;
-    assign avec     = iack && iack_lvl != 3'd6;
+    assign avec     = iack && !(iack_lvl == 3'd6 && irq_fdc);
 
     // ---- outputs ----
     assign ena       = ena_q;

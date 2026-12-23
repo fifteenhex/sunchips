@@ -74,7 +74,8 @@ enum {
     SUNCHIPS_IRQ_FDC,       /* level 6 */
 };
 
-enum { SUNCHIPS_IACK_NONE = 0, SUNCHIPS_IACK_AUTOVECTOR, SUNCHIPS_IACK_VECTOR, SUNCHIPS_IACK_SCC };
+/* level 6 is the FVR's vector while the floppy asks; the SCCs autovector */
+enum { SUNCHIPS_IACK_NONE = 0, SUNCHIPS_IACK_AUTOVECTOR, SUNCHIPS_IACK_VECTOR };
 
 SunchipsSun3x *sunchips_sun3x_new(void);
 void sunchips_sun3x_free(SunchipsSun3x *s);

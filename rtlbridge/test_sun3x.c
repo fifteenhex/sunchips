@@ -60,7 +60,7 @@ int main(void) {
     CK("vectored by the FVR", sunchips_sun3x_iack(s, 6, &vec) == SUNCHIPS_IACK_VECTOR && vec == 0x40);
     sunchips_sun3x_set_irq(s, SUNCHIPS_IRQ_FDC, 0);
     sunchips_sun3x_set_irq(s, SUNCHIPS_IRQ_SCC, 1);
-    CK("the SCC vectors itself", sunchips_sun3x_iack(s, 6, &vec) == SUNCHIPS_IACK_SCC);
+    CK("the SCC autovectors", sunchips_sun3x_iack(s, 6, &vec) == SUNCHIPS_IACK_AUTOVECTOR);
     sunchips_sun3x_set_irq(s, SUNCHIPS_IRQ_SCC, 0);
     sunchips_sun3x_write(s, 0x61000800, 1, 5, 0xfd);
     CK("LEDs", sunchips_sun3x_leds(s) == 0xfd);

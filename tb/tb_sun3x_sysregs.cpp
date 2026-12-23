@@ -318,11 +318,11 @@ int main(int argc, char **argv) {
     ckv("level 6 with the FDC requesting: the FVR answers", top->iack_fdc, 1);
     ckv("with the vector on D31..24", top->dout >> 24, 0x40);
     ckv("and drives the bus", top->dout_oe, 1);
-    ckv("not the SCC", top->iack_scc, 0);
     ckv("not an autovector", top->avec, 0);
     idle(); top->irq_fdc = 0;
     top->iack = 1; top->iack_lvl = 6; top->eval();
-    ckv("level 6, SCC only: the SCC answers", top->iack_scc, 1);
+    ckv("level 6, SCC only: an autovector (no INTACK to the SCCs)", top->avec, 1);
+    ckv("not the FVR", top->iack_fdc, 0);
     ckv("the FVR does not drive the bus", top->dout_oe, 0);
     idle(); top->irq_scc = 0;
     for (int l : {1, 2, 3, 4, 5, 7}) {

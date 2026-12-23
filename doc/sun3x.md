@@ -317,7 +317,7 @@ MAME ticks it at 100 Hz. The model divides a host-supplied enable by
 | Level | Source on a 3/80                    | Vector               | Source of the claim                              |
 | ----- | ----------------------------------- | -------------------- | ------------------------------------------------ |
 | 7     | clock (CLK7); memory error (DVMA)   | autovector (NMI)     | ARCH 8.1; PROM "parity error (level 7)" strings  |
-| 6     | both Z8530s; the FDC                | SCC vector; FDC: FVR | ARCH 8.1; NetBSD `fdc0 ... ipl 6 vect 0x40`      |
+| 6     | both Z8530s; the FDC                | autovector; FDC: FVR | ARCH 8.1; NetBSD `fdc0 ... ipl 6 vect 0x40`      |
 | 5     | clock (CLK5)                        | autovector           | ARCH; NetBSD `clock.c`                           |
 | 4     | P4 card (P4.INT_)                   | autovector           | P4 ("auto-vectored"); QEMU notes (SunOS `pri 4`) |
 | 3     | LANCE; SOFT3                        | autovector           | NetBSD `le0 ... ipl 3`; SunOS `le0 ... pri 3`    |
@@ -326,7 +326,11 @@ MAME ticks it at 100 Hz. The model divides a host-supplied enable by
 
 SunOS prints `zs0 ... pri 3`: that is the software level its tty code
 runs at; the SCCs interrupt on level 6 (QEMU notes, where retargeting
-them to 3 broke SunOS).
+them to 3 broke SunOS). They autovector: the board runs no INTACK
+cycle for them ("Our ZS chips all share a common, autovectored
+interrupt", NetBSD `sun3/dev/zs.c`; QEMU's sun3x does the same), and
+SunOS 4.1.1, given the vector a Z8530 answers with, prints `spurious
+level 6 interrupt` (smol68k's machine did that until 23 Dec).
 
 ### Floppy control, floppy vector and printer latches
 
@@ -440,7 +444,7 @@ bwtwo figure is at full size (`bwtwo_full`).
 * EN.INT4 does not gate the P4 interrupt; the P4 request goes straight
   to level 4 under the master enable.
 * The master enable gates level 7 too (ARCH says "no interrupts").
-* At level 6 the FDC's vector register answers before the SCCs.
+* At level 6 the FDC's vector register answers while the FDC asks.
 * The FDC control register reads back what was written.
 * The clock source is 100 Hz.
 

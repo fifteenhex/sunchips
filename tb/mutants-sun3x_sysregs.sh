@@ -122,10 +122,12 @@ s = s.replace("assign tmr_tick = tmr_en && tcnt == TW\x27(TIMER_DIV - 1);", "ass
 
 # ---- interrupt acknowledge ----
 mutate "every level autovectors" $F '
-s = s.replace("assign avec     = iack && iack_lvl != 3\x27d6;", "assign avec     = iack;")'
+s = s.replace("assign avec     = iack && !(iack_lvl == 3\x27d6 && irq_fdc);", "assign avec     = iack;")'
+mutate "level 6 never autovectors (the SCC vectored)" $F '
+s = s.replace("assign avec     = iack && !(iack_lvl == 3\x27d6 && irq_fdc);", "assign avec     = iack && iack_lvl != 3\x27d6;")'
 mutate "SCC answers before the FDC" $F '
 s = s.replace("assign iack_fdc = iack && iack_lvl == 3\x27d6 && irq_fdc;", "assign iack_fdc = iack && iack_lvl == 3\x27d6 && irq_fdc && !irq_scc;")
-s = s.replace("assign iack_scc = iack && iack_lvl == 3\x27d6 && !irq_fdc && irq_scc;", "assign iack_scc = iack && iack_lvl == 3\x27d6 && irq_scc;")'
+s = s.replace("assign avec     = iack && !(iack_lvl == 3\x27d6 && irq_fdc);", "assign avec     = iack && !(iack_lvl == 3\x27d6 && irq_fdc && !irq_scc);")'
 mutate "FVR not driven during its acknowledge" $F '
 s = s.replace("        if (iack_fdc)\n            dout_oe = 1\x27b1;\n", "")'
 

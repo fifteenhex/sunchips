@@ -158,7 +158,6 @@ int sunchips_sun3x_iack(SunchipsSun3x *s, int level, uint8_t *vector) {
     int res = SUNCHIPS_IACK_NONE;
     if (r->avec) res = SUNCHIPS_IACK_AUTOVECTOR;
     else if (r->iack_fdc) { res = SUNCHIPS_IACK_VECTOR; if (vector) *vector = r->dout >> 24; }
-    else if (r->iack_scc) res = SUNCHIPS_IACK_SCC;
     r->iack = 0; r->eval();
     return res;
 }
