@@ -105,6 +105,17 @@ of 1 to D2, and drives `irq` = D2 AND D1. SunOS attaches `bwtwo0 at
 obmem 0x50300000 pri 4` (QEMU notes), so it is level 4 on a 3/80.
 NetBSD's driver does not use it.
 
+### `video_on`
+
+The core's `video_on` output is D5 as written (30 Dec): a machine that
+shows the picture by reading the video memory itself, not by scanning
+the card's pixels, needs to know whether the screen is on (the PROM
+enables video after it has drawn, and a Sun-3/80 shows nothing before
+that). smol68k's Sun-3/80 build (`rtl/sun3x/sun3x_machine.sv`) uses the
+core for the register, the timing (VTRACE, the vertical interrupt) and
+this bit only: its video memory is host memory, the card's own fetch port
+has nothing behind it and the host draws the picture.
+
 ## Testbench and mutations
 
 `make check-bwtwo` and `make mutants-bwtwo`. The testbench builds the

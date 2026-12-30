@@ -100,6 +100,10 @@ int main(int argc, char **argv) {
     }
     wrp(0x300000, 0x00000020);
     ckv("D5 video enable reads back", rdp(0x300000) & 0x27, 0x20);
+    ckv("video_on follows D5", top->video_on, 1);
+    wrp(0x300000, 0x00000000);
+    ckv("and is clear with D5", top->video_on, 0);
+    wrp(0x300000, 0x00000020);
     wrp(0x300000, 0x000000d3);
     ckv("D7, D6, D4, D0 store; D1 int enable", rdp(0x300000) & 0xf7, 0xd3);
     wrp(0x300000, 0x00000020, 0xe);

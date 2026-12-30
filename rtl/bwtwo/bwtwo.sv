@@ -83,7 +83,10 @@ module bwtwo #(
     output var logic          hsync,
     output var logic          vsync,
     output var logic          blank,
-    output var logic          irq
+    output var logic          irq,
+    // D5 as written: the picture is on (a host that renders the video
+    // memory itself shows black while it is off)
+    output var logic          video_on
 );
     localparam int HTOT = HACT + HFP + HSYNC + HBP;
     localparam int VTOT = VACT + VFP + VSYNC + VBP;
@@ -148,6 +151,7 @@ module bwtwo #(
         end
     end
     assign irq = int_pend && int_en;
+    assign video_on = video_en;
 
     // ---- fetch and shift ----
     logic [VW-1:0] wptr;
